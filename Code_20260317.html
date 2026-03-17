@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>光遇代肝管理</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Roboto, Helvetica, Arial, sans-serif;
+}
+body {
+  background: #f0f0f8;
+  padding: 12px;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+.tab-bar {
+  display: flex;
+  gap: 8px;
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  position: sticky;
+  top: 0;
+  z-index: 99;
+}
+.tab-btn {
+  flex: 1;
+  padding: 12px 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  color: #8E8E93;
+  transition: all 0.25s ease;
+}
+.tab-btn.active {
+  background: #007AFF;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(0,122,255,0.3);
+}
+.page {
+  display: none;
+  margin-top: 14px;
+  animation: fadeIn 0.3s ease;
+}
+.page.active {
+  display: block;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.card {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.card-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1D1D1F;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title::before {
+  content: '';
+  width: 4px;
+  height: 20px;
+  background: #007AFF;
+  border-radius: 2px;
+}
+input, textarea, select {
+  width: 100%;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1px solid #E5E5EA;
+  border-radius: 12px;
+  background: #F9F9FB;
+  font-size: 16px;
+  color: #1D1D1F;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: #007AFF;
+  background: #fff;
+}
+textarea {
+  min-height: 90px;
+  resize: none;
+}
+.btn-primary {
+  width: 100%;
+  padding: 15px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #007AFF 0%, #00C6FF 100%);
+  color: white;
+  font-size: 16px;
+  font-weight: 500;
+  border: none;
+  box-shadow: 0 4px 12px rgba(0,122,255,0.25);
+}
+.btn-group {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.btn-edit {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #FF9500;
+  color: white;
+  border: none;
+  font-size: 14px;
+}
+.btn-delete {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #FF3B30;
+  color: white;
+  border: none;
+  font-size: 14px;
+}
+.item {
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  border-left: 4px solid #007AFF;
+}
+.item-title {
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 6px;
+  color: #1D1D1F;
+}
+.item-text {
+  font-size: 15px;
+  color: #3A3A3C;
+  line-height: 1.5;
+}
+.item-time {
+  font-size: 13px;
+  color: #8E8E93;
+  margin-top: 8px;
+  text-align: right;
+}
+.summary-card {
+  background: linear-gradient(135deg, #007AFF 0%, #5856D6 100%);
+  color: white;
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 18px rgba(0,122,255,0.25);
+}
+.summary-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+.summary-stats {
+  display: flex;
+  justify-content: space-between;
+}
+.stat-item {
+  text-align: center;
+  flex: 1;
+}
+.stat-number {
+  font-size: 32px;
+  font-weight: 700;
+}
+.stat-label {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.empty-state {
+  text-align: center;
+  padding: 30px 20px;
+  color: #8E8E93;
+}
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+@media (min-width: 768px) { body { max-width: 500px; margin: 0 auto; } }
+</style>
+</head>
+<body>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="go('order')">📋 订单</button>
+  <button class="tab-btn" onclick="go('account')">🎮 账号</button>
+  <button class="tab-btn" onclick="go('summary')">📊 汇总</button>
+</div>
+
+<!-- 订单 -->
+<div id="order" class="page active">
+  <div class="card">
+    <div class="card-title" id="orderCardTitle">➕ 新增代肝订单</div>
+    <input type="text" id="o_game" value="光遇" readonly>
+    <input type="text" id="o_user" placeholder="客户昵称">
+    <input type="text" id="o_item" placeholder="代肝内容：蜡烛/爱心/任务/复刻">
+    <input type="text" id="o_price" placeholder="金额">
+    <select id="o_status">
+      <option>⏳ 待开始</option>
+      <option>🚀 进行中</option>
+      <option>✅ 已完成</option>
+      <option>🔧 售后</option>
+    </select>
+    <button class="btn-primary" id="orderBtn" onclick="addOrder()">保存订单</button>
+  </div>
+  <div class="card">
+    <div class="card-title">📜 订单列表</div>
+    <div id="orderList"></div>
+  </div>
+</div>
+
+<!-- 账号 -->
+<div id="account" class="page">
+  <div class="card">
+    <div class="card-title" id="accountCardTitle">➕ 新增账号</div>
+    <input type="text" id="a_name" placeholder="账号/昵称">
+    <input type="text" id="a_pwd" placeholder="登录密码">
+    <input type="text" id="a_candles" placeholder="当前蜡烛数量">
+    <select id="a_has_bowl">
+      <option value="有">🧧 有盆</option>
+      <option value="无">❌ 无盆</option>
+    </select>
+    <select id="a_today_auto">
+      <option value="是">🌙 今日挂机：是</option>
+      <option value="否">☀️ 今日挂机：否</option>
+    </select>
+    <textarea id="a_note" placeholder="备注：翼数、复刻、身高、季卡等"></textarea>
+    <button class="btn-primary" id="accountBtn" onclick="addAccount()">保存账号</button>
+  </div>
+  <div class="card">
+    <div class="card-title">🎁 账号列表</div>
+    <div id="accountList"></div>
+  </div>
+</div>
+
+<!-- 汇总 -->
+<div id="summary" class="page">
+  <div class="summary-card">
+    <div class="summary-title">📈 今日代肝汇总</div>
+    <div class="summary-stats">
+      <div class="stat-item">
+        <div class="stat-number" id="sum-total-orders">0</div>
+        <div class="stat-label">总订单数</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" id="sum-total-money">¥0</div>
+        <div class="stat-label">总金额</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" id="sum-pending">0</div>
+        <div class="stat-label">待完成</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">📝 今日订单明细</div>
+    <div id="todayOrderList"></div>
+  </div>
+</div>
+
+<script>
+let editOrderIndex = -1;
+let editAccountIndex = -1;
+
+function go(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'summary') updateSummary();
+}
+
+// 订单
+function addOrder() {
+  let list = JSON.parse(localStorage.getItem('order') || '[]');
+  let data = {
+    game: document.getElementById('o_game').value,
+    user: document.getElementById('o_user').value,
+    item: document.getElementById('o_item').value,
+    price: document.getElementById('o_price').value,
+    status: document.getElementById('o_status').value,
+    time: new Date().toLocaleString(),
+    date: new Date().toLocaleDateString()
+  };
+  if (editOrderIndex === -1) {
+    list.unshift(data);
+  } else {
+    list[editOrderIndex] = data;
+    editOrderIndex = -1;
+    document.getElementById("orderBtn").innerText = "保存订单";
+    document.getElementById("orderCardTitle").innerText = "➕ 新增代肝订单";
+  }
+  localStorage.setItem('order', JSON.stringify(list));
+  renderOrder();
+  clearOrderForm();
+}
+
+function editOrder(i) {
+  let list = JSON.parse(localStorage.getItem('order') || '[]');
+  let o = list[i];
+  document.getElementById('o_user').value = o.user;
+  document.getElementById('o_item').value = o.item;
+  document.getElementById('o_price').value = o.price;
+  document.getElementById('o_status').value = o.status;
+  editOrderIndex = i;
+  document.getElementById("orderBtn").innerText = "确认修改";
+  document.getElementById("orderCardTitle").innerText = "✏️ 修改订单";
+}
+
+function deleteOrder(i) {
+  if (!confirm('确定删除此订单？')) return;
+  let list = JSON.parse(localStorage.getItem('order') || '[]');
+  list.splice(i, 1);
+  localStorage.setItem('order', JSON.stringify(list));
+  renderOrder();
+}
+
+function renderOrder() {
+  let dom = document.getElementById('orderList');
+  dom.innerHTML = '';
+  let list = JSON.parse(localStorage.getItem('order') || '[]');
+  if (list.length === 0) {
+    dom.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div>暂无订单</div></div>';
+    return;
+  }
+  list.forEach((item, i) => {
+    dom.innerHTML += `
+    <div class="item">
+      <div class="item-title">客户：${item.user}</div>
+      <div class="item-text">内容：${item.item}</div>
+      <div class="item-text">金额：${item.price}｜${item.status}</div>
+      <div class="item-time">${item.time}</div>
+      <div class="btn-group">
+        <button class="btn-edit" onclick="editOrder(${i})">修改</button>
+        <button class="btn-delete" onclick="deleteOrder(${i})">删除</button>
+      </div>
+    </div>`;
+  });
+}
+
+function clearOrderForm() {
+  document.getElementById('o_user').value = '';
+  document.getElementById('o_item').value = '';
+  document.getElementById('o_price').value = '';
+  document.getElementById('o_status').value = '⏳ 待开始';
+}
+
+// 账号
+function addAccount() {
+  let list = JSON.parse(localStorage.getItem('account') || '[]');
+  let data = {
+    name: document.getElementById('a_name').value,
+    pwd: document.getElementById('a_pwd').value,
+    candles: document.getElementById('a_candles').value,
+    hasBowl: document.getElementById('a_has_bowl').value,
+    todayAuto: document.getElementById('a_today_auto').value,
+    note: document.getElementById('a_note').value,
+    time: new Date().toLocaleString()
+  };
+  if (editAccountIndex === -1) {
+    list.unshift(data);
+  } else {
+    list[editAccountIndex] = data;
+    editAccountIndex = -1;
+    document.getElementById("accountBtn").innerText = "保存账号";
+    document.getElementById("accountCardTitle").innerText = "➕ 新增账号";
+  }
+  localStorage.setItem('account', JSON.stringify(list));
+  renderAccount();
+  clearAccountForm();
+}
+
+function editAccount(i) {
+  let list = JSON.parse(localStorage.getItem('account') || '[]');
+  let a = list[i];
+  document.getElementById('a_name').value = a.name;
+  document.getElementById('a_pwd').value = a.pwd;
+  document.getElementById('a_candles').value = a.candles;
+  document.getElementById('a_has_bowl').value = a.hasBowl;
+  document.getElementById('a_today_auto').value = a.todayAuto;
+  document.getElementById('a_note').value = a.note;
+  editAccountIndex = i;
+  document.getElementById("accountBtn").innerText = "确认修改";
+  document.getElementById("accountCardTitle").innerText = "✏️ 修改账号";
+}
+
+function deleteAccount(i) {
+  if (!confirm('确定删除此账号？')) return;
+  let list = JSON.parse(localStorage.getItem('account') || '[]');
+  list.splice(i, 1);
+  localStorage.setItem('account', JSON.stringify(list));
+  renderAccount();
+}
+
+function renderAccount() {
+  let dom = document.getElementById('accountList');
+  dom.innerHTML = '';
+  let list = JSON.parse(localStorage.getItem('account') || '[]');
+  if (list.length === 0) {
+    dom.innerHTML = '<div class="empty-state"><div class="empty-icon">🎮</div><div>暂无账号</div></div>';
+    return;
+  }
+  list.forEach((item, i) => {
+    dom.innerHTML += `
+    <div class="item">
+      <div class="item-title">${item.name}</div>
+      <div class="item-text">密码：${item.pwd}</div>
+      <div class="item-text">蜡烛：${item.candles}｜盆：${item.hasBowl}</div>
+      <div class="item-text">今日挂机：${item.todayAuto}</div>
+      <div class="item-text">备注：${item.note}</div>
+      <div class="item-time">${item.time}</div>
+      <div class="btn-group">
+        <button class="btn-edit" onclick="editAccount(${i})">修改</button>
+        <button class="btn-delete" onclick="deleteAccount(${i})">删除</button>
+      </div>
+    </div>`;
+  });
+}
+
+function clearAccountForm() {
+  document.getElementById('a_name').value = '';
+  document.getElementById('a_pwd').value = '';
+  document.getElementById('a_candles').value = '';
+  document.getElementById('a_has_bowl').value = '有';
+  document.getElementById('a_today_auto').value = '是';
+  document.getElementById('a_note').value = '';
+}
+
+// 汇总
+function updateSummary() {
+  let orders = JSON.parse(localStorage.getItem('order') || '[]');
+  let today = new Date().toLocaleDateString();
+  let todayOrders = orders.filter(o => o.date === today);
+  let totalOrders = todayOrders.length;
+  let totalMoney = 0;
+  let pendingCount = 0;
+  todayOrders.forEach(o => {
+    let p = parseFloat(o.price) || 0;
+    totalMoney += p;
+    if (o.status.includes('待开始') || o.status.includes('进行中')) pendingCount++;
+  });
+  document.getElementById('sum-total-orders').innerText = totalOrders;
+  document.getElementById('sum-total-money').innerText = '¥' + totalMoney.toFixed(0);
+  document.getElementById('sum-pending').innerText = pendingCount;
+
+  let dom = document.getElementById('todayOrderList');
+  dom.innerHTML = '';
+  if (todayOrders.length === 0) {
+    dom.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><div>今日暂无订单</div></div>';
+    return;
+  }
+  todayOrders.forEach(item => {
+    dom.innerHTML += `
+    <div class="item">
+      <div class="item-title">${item.user}</div>
+      <div class="item-text">${item.item}｜${item.price}元｜${item.status}</div>
+    </div>`;
+  });
+}
+
+renderOrder();
+renderAccount();
+</script>
+</body>
+</html>
